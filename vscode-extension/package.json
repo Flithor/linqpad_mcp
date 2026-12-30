@@ -1,0 +1,70 @@
+{
+  "name": "linqpad-mcp-vscode",
+  "displayName": "LINQPad MCP",
+  "description": "Configure and launch a LINQPad MCP server from VS Code",
+  "version": "0.1.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepare-server": "node scripts/prepare-server.cjs",
+    "package": "npm run build && npm run prepare-server && npx --yes @vscode/vsce package --allow-missing-repository --skip-license --no-gitHubIssueLinking --no-gitLabIssueLinking"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "fast-xml-parser": "^5.12.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/vscode": "^1.95.0",
+    "@vscode/vsce": "^3.2.1",
+    "typescript": "^5.7.2"
+  },
+  "files": [
+    "dist",
+    "node_modules",
+    "package.json",
+    "README.md"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "linqpadMcp.configure",
+        "title": "LINQPad MCP: Configure"
+      },
+      {
+        "command": "linqpadMcp.discover",
+        "title": "LINQPad MCP: Discover Installation"
+      }
+    ],
+    "configuration": {
+      "title": "LINQPad MCP",
+      "properties": {
+        "linqpadMcp.linqPadPath": {
+          "type": "string",
+          "default": "",
+          "description": "LINQPad installation directory. Leave empty to discover through the Windows registry."
+        },
+        "linqpadMcp.productionHosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Additional server names or addresses that must be treated as production and denied."
+        }
+      }
+    }
+  }
+}
