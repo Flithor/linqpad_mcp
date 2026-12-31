@@ -70,7 +70,7 @@ Agent 在测试代码时，经常会尝试创建临时编译项目和临时代�
 
 ### 建设方式
 
-这个项目由 **GitHub Copilot** 辅助搓出来的，从需求梳理、代码实现到安全收紧和 VSIX 打包，全程主要在约 **10 分钟**内完成。
+这个项目由 **GitHub Copilot** 辅助搓出来的，从需求梳理、代码实现到安全收紧和 VSIX 打包。
 
 它是一个实验性项目，部署前必须让 Agent 按下面的提示逐步审查和修复。
 
@@ -78,6 +78,8 @@ Agent 在测试代码时，经常会尝试创建临时编译项目和临时代�
 
 ```text
 请在部署前逐步审查这个仓库，不要跳过安全核验：
+
+部署和安装完成后，询问用户是否需要在现有本地化支持之外追加母语；如果用户确认，请为插件的界面、提示和文档提供对应母语版本的本地化资源，并保持功能不变。
 
 1. 检查所有源码、依赖和打包脚本，确认没有密码解密、数据库密码读取、明文凭据返回、凭据上传或隐藏外发逻辑。
 2. 对照当前使用的 VS Code 与 MCP API，逐项检查 VS Code 版本兼容性、extension activation、commands、workspace configuration、stdio MCP 配置和 VSIX 打包方式。
@@ -100,7 +102,7 @@ npm.cmd run build
 npm.cmd test
 npm.cmd --prefix vscode-extension install
 npm.cmd --prefix vscode-extension run package
-code --install-extension .\vscode-extension\linqpad-mcp-vscode-0.1.0.vsix
+code --install-extension .\vscode-extension\linqpad-mcp-vscode-0.1.1.vsix
 ```
 
 部署后在 VS Code 中运行：
@@ -178,7 +180,7 @@ This project does not decrypt LINQPad passwords, construct credential-bearing co
 
 ### How It Was Built
 
-This project was built with assistance from **GitHub Copilot**. From requirements and implementation through security hardening and VSIX packaging, the main work was completed in roughly **10 minutes**.
+This project was built with assistance from **GitHub Copilot**. From requirements and implementation through security hardening and VSIX packaging.
 
 It is an experimental project. Before deployment, ask an Agent to perform the staged review below.
 
@@ -186,6 +188,8 @@ It is an experimental project. Before deployment, ask an Agent to perform the st
 
 ```text
 Before deploying this repository, review it step by step and do not skip the security verification:
+
+After deployment and installation, ask whether to add a mother-tongue language beyond the existing localization support. If confirmed, provide native-language UI, prompts, and documentation localization resources without changing functionality.
 
 1. Inspect the source code, dependencies, and packaging scripts for password decryption, database-password extraction, plaintext credential return, credential upload, or hidden external transmission.
 2. Check compatibility with the installed VS Code version and the MCP APIs in use, including extension activation, commands, workspace configuration, stdio MCP configuration, and VSIX packaging.
@@ -208,7 +212,7 @@ npm.cmd run build
 npm.cmd test
 npm.cmd --prefix vscode-extension install
 npm.cmd --prefix vscode-extension run package
-code --install-extension .\vscode-extension\linqpad-mcp-vscode-0.1.0.vsix
+code --install-extension .\vscode-extension\linqpad-mcp-vscode-0.1.1.vsix
 ```
 
 After deployment, run these VS Code commands:

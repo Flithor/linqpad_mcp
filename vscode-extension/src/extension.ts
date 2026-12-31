@@ -4,14 +4,14 @@ import fs from "node:fs";
 
 export function activate(context: vscode.ExtensionContext) {
   const output = vscode.window.createOutputChannel("LINQPad MCP");
-  output.appendLine("LINQPad MCP provider extension activated");
+  output.appendLine(vscode.l10n.t("LINQPad MCP provider extension activated"));
   const didChangeEmitter = new vscode.EventEmitter<void>();
 
   const serverDefinitionProvider: vscode.McpServerDefinitionProvider = {
     onDidChangeMcpServerDefinitions: didChangeEmitter.event,
     provideMcpServerDefinitions: () => {
       const server = createServerDefinition(context);
-      output.appendLine(`Providing MCP server definition: ${server.command} ${server.args.join(" ")}`);
+      output.appendLine(vscode.l10n.t("Providing MCP server definition: {command} {args}", { command: server.command, args: server.args.join(" ") }));
       return [server];
     },
     resolveMcpServerDefinition: async (server) => {
@@ -38,7 +38,7 @@ export function activate(context: vscode.ExtensionContext) {
   );
 
   const configure = vscode.commands.registerCommand("linqpadMcp.configure", async () => {
-    const selected = await vscode.window.showOpenDialog({ canSelectFiles: false, canSelectFolders: true, openLabel: "Select LINQPad Installation" });
+    const selected = await vscode.window.showOpenDialog({ canSelectFiles: false, canSelectFolders: true, openLabel: vscode.l10n.t("Select LINQPad Installation") });
     if (selected?.[0]) {
       const configuration = vscode.workspace.getConfiguration("linqpadMcp");
       const existing = configuration.get<string[] | string>("linqPadPath") ?? [];
@@ -46,13 +46,13 @@ export function activate(context: vscode.ExtensionContext) {
       if (!paths.includes(selected[0].fsPath)) paths.push(selected[0].fsPath);
       await configuration.update("linqPadPath", paths, vscode.ConfigurationTarget.Global);
       didChangeEmitter.fire();
-      vscode.window.showInformationMessage("LINQPad MCP configuration saved.");
+      vscode.window.showInformationMessage(vscode.l10n.t("LINQPad MCP configuration saved."));
     }
   });
 
   const discover = vscode.commands.registerCommand("linqpadMcp.discover", async () => {
     didChangeEmitter.fire();
-    vscode.window.showInformationMessage("LINQPad MCP server definitions were refreshed.");
+    vscode.window.showInformationMessage(vscode.l10n.t("LINQPad MCP server definitions were refreshed."));
   });
 
   context.subscriptions.push(configure, discover);
@@ -102,30 +102,30 @@ async function discoverLinqPadInstallation(): Promise<string | undefined> {
 async function promptForLinqPadPath(context: vscode.ExtensionContext): Promise<void> {
   const choice = await vscode.window.showQuickPick(
     [
-      { label: "Select folder", description: "Choose the folder containing LPRun*.exe" },
-      { label: "Enter path", description: "Enter a folder or an LPRun*.exe file path" },
-      { label: "Download LINQPad", description: "Open the official LINQPad download page" },
-      { label: "Skip", description: "Continue without configuring LINQPad" }
+      { label: vscode.l10n.t("Select folder"), description: vscode.l10n.t("Choose the folder containing LPRun*.exe") },
+      { label: vscode.l10n.t("Enter path"), description: vscode.l10n.t("Enter a folder or an LPRun*.exe file path") },
+      { label: vscode.l10n.t("Download LINQPad"), description: vscode.l10n.t("Open the official LINQPad download page") },
+      { label: vscode.l10n.t("Skip"), description: vscode.l10n.t("Continue without configuring LINQPad") }
     ],
-    { placeHolder: "LINQPad was not found automatically. Configure a portable or custom installation?" }
+    { placeHolder: vscode.l10n.t("LINQPad was not found automatically. Configure a portable or custom installation?") }
   );
-  if (!choice || choice.label === "Skip") return;
-  if (choice.label === "Download LINQPad") {
+  if (!choice || choice.label === vscode.l10n.t("Skip")) return;
+  if (choice.label === vscode.l10n.t("Download LINQPad")) {
     await vscode.env.openExternal(vscode.Uri.parse("https://linqpad.net/"));
     return;
   }
 
   let enteredPath: string | undefined;
-  if (choice.label === "Select folder") {
+  if (choice.label === vscode.l10n.t("Select folder")) {
     const selected = await vscode.window.showOpenDialog({
       canSelectFiles: false,
       canSelectFolders: true,
-      openLabel: "Select LINQPad Folder"
+      openLabel: vscode.l10n.t("Select LINQPad Folder")
     });
     enteredPath = selected?.[0]?.fsPath;
   } else {
     enteredPath = await vscode.window.showInputBox({
-      prompt: "Enter the LINQPad installation folder or LPRun*.exe file path",
+      prompt: vscode.l10n.t("Enter the LINQPad installation folder or LPRun*.exe file path"),
       placeHolder: "D:\\Tools\\LINQPadPortable"
     });
   }
@@ -134,7 +134,7 @@ async function promptForLinqPadPath(context: vscode.ExtensionContext): Promise<v
   const normalized = enteredPath.trim().replace(/^['"]|['"]$/g, "");
   const resolvedDirectory = await resolveLinqPadDirectory(normalized);
   if (!resolvedDirectory) {
-    vscode.window.showWarningMessage("No supported LPRun*.exe was found at the supplied location. Check the folder or executable path.");
+    vscode.window.showWarningMessage(vscode.l10n.t("No supported LPRun*.exe was found at the supplied location. Check the folder or executable path."));
     return;
   }
 
@@ -143,7 +143,7 @@ async function promptForLinqPadPath(context: vscode.ExtensionContext): Promise<v
   const paths = Array.isArray(existing) ? existing : existing ? existing.split(/[;,]/).map(value => value.trim()).filter(Boolean) : [];
   if (!paths.includes(resolvedDirectory)) paths.push(resolvedDirectory);
   await configuration.update("linqPadPath", paths, vscode.ConfigurationTarget.Global);
-  vscode.window.showInformationMessage(`LINQPad configuration saved: ${resolvedDirectory}`);
+  vscode.window.showInformationMessage(vscode.l10n.t("LINQPad configuration saved: {path}", { path: resolvedDirectory }));
 }
 
 async function resolveLinqPadDirectory(inputPath: string): Promise<string | undefined> {

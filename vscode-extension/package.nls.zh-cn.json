@@ -1,0 +1,10 @@
+{
+  "displayName": "LINQPad MCP",
+  "description": "在 VS Code 中配置并启动 LINQPad MCP 服务器",
+  "command.configure": "LINQPad MCP：配置",
+  "command.discover": "LINQPad MCP：发现安装",
+  "configuration.title": "LINQPad MCP",
+  "configuration.linqPadPath.description": "LINQPad 安装目录。留空时，将通过 Windows 注册表和常见位置进行发现。",
+  "configuration.productionHosts.description": "必须视为生产环境并拒绝访问的其他服务器名称或地址。",
+  "provider.label": "LINQPad MCP"
+}

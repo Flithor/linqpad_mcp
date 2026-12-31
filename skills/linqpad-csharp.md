@@ -4,6 +4,9 @@ Use LINQPad MCP for fast C# validation, data transformation, LINQ diagnostics, a
 
 ## Execution rules
 
+- Localization must use VS Code native resources: `package.nls.*.json` for contributed UI metadata and `l10n/bundle.l10n.*.json` for runtime UI text.
+- After installation or update, ask whether to add a mother-tongue language beyond the existing localization support.
+
 1. Prefer `linqpad.execute` over creating temporary projects for small C# experiments.
 2. Before execution, determine the intended runtime from `*.csproj`, `Directory.Build.props`, `global.json`, the repository's target framework, or the user's explicit request. Use values such as `net8.0`, `net6.0`, or `netframework4.8` in `targetRuntime`. If no .NET version is specified by the project or user, omit `targetRuntime`; the server will select the highest-version LINQPad installation and execute against the highest assembly/runtime level supported by that LINQPad.
 3. Use `kind: "Expression"` for bare expressions and `kind: "Statements"` for complete statements that end with semicolons.

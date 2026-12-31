@@ -33,6 +33,8 @@ The current server does not decrypt LINQPad passwords and does not expose passwo
 
 ## Option A: Deploy the VS Code Extension from a VSIX
 
+After installing or updating the VSIX, ask whether to add a mother-tongue language beyond the existing VS Code localization resources. Use `package.nls.*.json` for contributed UI metadata and `l10n/bundle.l10n.*.json` for runtime UI text.
+
 ### 1. Build and package
 
 Run from the repository root:
@@ -49,7 +51,7 @@ The standard package script performs:
 1. Building the MCP server.
 2. Copying `dist` into `vscode-extension/dist/linqpad-mcp`.
 3. Building the VS Code extension.
-4. Optionally creating `linqpad-mcp-vscode-0.1.0.vsix` locally. VSIX packages are build artifacts and must not be committed to Git.
+4. Optionally creating `linqpad-mcp-vscode-0.1.1.vsix` locally. VSIX packages are build artifacts and must not be committed to Git.
 
 ### 2. Install the VSIX
 
@@ -59,7 +61,7 @@ Use one of these methods:
 - From the command line:
 
 ```powershell
-code --install-extension .\vscode-extension\linqpad-mcp-vscode-0.1.0.vsix
+code --install-extension .\vscode-extension\linqpad-mcp-vscode-0.1.1.vsix
 ```
 
 The VSIX must contain:

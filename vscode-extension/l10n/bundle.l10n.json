@@ -1,0 +1,20 @@
+{
+  "LINQPad MCP provider extension activated": "LINQPad MCP provider extension activated",
+  "Select LINQPad Installation": "Select LINQPad Installation",
+  "LINQPad MCP configuration saved.": "LINQPad MCP configuration saved.",
+  "LINQPad MCP server definitions were refreshed.": "LINQPad MCP server definitions were refreshed.",
+  "Select folder": "Select folder",
+  "Choose the folder containing LPRun*.exe": "Choose the folder containing LPRun*.exe",
+  "Enter path": "Enter path",
+  "Enter a folder or an LPRun*.exe file path": "Enter a folder or an LPRun*.exe file path",
+  "Download LINQPad": "Download LINQPad",
+  "Open the official LINQPad download page": "Open the official LINQPad download page",
+  "Skip": "Skip",
+  "Continue without configuring LINQPad": "Continue without configuring LINQPad",
+  "LINQPad was not found automatically. Configure a portable or custom installation?": "LINQPad was not found automatically. Configure a portable or custom installation?",
+  "Enter the LINQPad installation folder or LPRun*.exe file path": "Enter the LINQPad installation folder or LPRun*.exe file path",
+  "No supported LPRun*.exe was found at the supplied location. Check the folder or executable path.": "No supported LPRun*.exe was found at the supplied location. Check the folder or executable path.",
+  "LINQPad configuration saved: {path}": "LINQPad configuration saved: {path}",
+  "Providing MCP server definition: {command} {args}": "Providing MCP server definition: {command} {args}",
+  "Select LINQPad Folder": "Select LINQPad Folder"
+}

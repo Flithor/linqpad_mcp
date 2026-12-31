@@ -1,7 +1,7 @@
 {
   "name": "linqpad-mcp-vscode",
-  "displayName": "LINQPad MCP",
-  "description": "Configure and launch a LINQPad MCP server from VS Code",
+  "displayName": "%displayName%",
+  "description": "%description%",
   "version": "0.1.1",
   "publisher": "local",
   "engines": {
@@ -50,21 +50,21 @@
     "mcpServerDefinitionProviders": [
       {
         "id": "linqpadMcpProvider",
-        "label": "LINQPad MCP"
+        "label": "%provider.label%"
       }
     ],
     "commands": [
       {
         "command": "linqpadMcp.configure",
-        "title": "LINQPad MCP: Configure"
+        "title": "%command.configure%"
       },
       {
         "command": "linqpadMcp.discover",
-        "title": "LINQPad MCP: Discover Installation"
+        "title": "%command.discover%"
       }
     ],
     "configuration": {
-      "title": "LINQPad MCP",
+      "title": "%configuration.title%",
       "properties": {
         "linqpadMcp.linqPadPath": {
           "type": "array",
@@ -72,7 +72,7 @@
             "type": "string"
           },
           "default": [],
-          "description": "LINQPad installation directories. Leave empty to discover through the Windows registry and common locations."
+          "description": "%configuration.linqPadPath.description%"
         },
         "linqpadMcp.productionHosts": {
           "type": "array",
@@ -80,7 +80,7 @@
             "type": "string"
           },
           "default": [],
-          "description": "Additional server names or addresses that must be treated as production and denied."
+          "description": "%configuration.productionHosts.description%"
         }
       }
     }

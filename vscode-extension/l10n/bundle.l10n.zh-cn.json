@@ -1,0 +1,20 @@
+{
+  "LINQPad MCP provider extension activated": "LINQPad MCP 提供程序扩展已启动",
+  "Select LINQPad Installation": "选择 LINQPad 安装目录",
+  "LINQPad MCP configuration saved.": "LINQPad MCP 配置已保存。",
+  "LINQPad MCP server definitions were refreshed.": "LINQPad MCP 服务定义已刷新。",
+  "Select folder": "选择文件夹",
+  "Choose the folder containing LPRun*.exe": "选择包含 LPRun*.exe 的文件夹",
+  "Enter path": "输入路径",
+  "Enter a folder or an LPRun*.exe file path": "输入文件夹或 LPRun*.exe 文件路径",
+  "Download LINQPad": "下载 LINQPad",
+  "Open the official LINQPad download page": "打开 LINQPad 官方下载页面",
+  "Skip": "暂时跳过",
+  "Continue without configuring LINQPad": "继续但不配置 LINQPad",
+  "LINQPad was not found automatically. Configure a portable or custom installation?": "未自动找到 LINQPad。是否配置便携版或自定义安装位置？",
+  "Enter the LINQPad installation folder or LPRun*.exe file path": "输入 LINQPad 安装文件夹或 LPRun*.exe 文件路径",
+  "No supported LPRun*.exe was found at the supplied location. Check the folder or executable path.": "在提供的位置未找到受支持的 LPRun*.exe。请检查文件夹或可执行文件路径。",
+  "LINQPad configuration saved: {path}": "LINQPad 配置已保存：{path}",
+  "Providing MCP server definition: {command} {args}": "正在提供 MCP 服务器定义：{command} {args}",
+  "Select LINQPad Folder": "选择 LINQPad 文件夹"
+}

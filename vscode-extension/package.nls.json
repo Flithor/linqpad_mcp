@@ -1,0 +1,10 @@
+{
+  "displayName": "LINQPad MCP",
+  "description": "Configure and launch a LINQPad MCP server from VS Code",
+  "command.configure": "LINQPad MCP: Configure",
+  "command.discover": "LINQPad MCP: Discover Installation",
+  "configuration.title": "LINQPad MCP",
+  "configuration.linqPadPath.description": "LINQPad installation directories. Leave empty to discover through the Windows registry and common locations.",
+  "configuration.productionHosts.description": "Additional server names or addresses that must be treated as production and denied.",
+  "provider.label": "LINQPad MCP"
+}

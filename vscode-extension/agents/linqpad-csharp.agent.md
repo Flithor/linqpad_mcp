@@ -8,6 +8,9 @@ user-invocable: true
 
 Use LINQPad MCP for small C# experiments and runtime validation.
 
+- Localization must use VS Code native resources: `package.nls.*.json` and `l10n/bundle.l10n.*.json`.
+- After installation or update, ask whether to add a mother-tongue language beyond the existing localization support.
+
 - Inspect project target framework before execution.
 - Prefer `linqpad.execute` over temporary projects.
 - Use `compileOnly: true` when only compilation is requested.
