@@ -168,25 +168,13 @@ Use absolute paths when configuring the server outside a VS Code workspace.
 ## Available MCP Tools
 
 - `linqpad.discover`: Finds LINQPad installations.
-- `linqpad.execute`: Compiles and executes caller-provided C# with LINQPad. Pass `targetRuntime` and `runtimeFallback` when runtime compatibility matters.
+- `linqpad.execute`: Compiles and executes caller-provided C# with LINQPad.
 - `linqpad.scripts.list`: Lists `.linq` scripts.
 - `linqpad.scripts.read`: Reads a script from disk.
 - `linqpad.scripts.save`: Saves a reusable script.
 - `linqpad.connections.list`: Reads connection metadata and removes password data.
 
 Do not assume `linqpad.execute` is a read-only operation. C# scripts can access local files, databases, processes, and networks according to the permissions of the current Windows user.
-
-## Runtime Selection
-
-Before calling `linqpad.execute`, determine the intended runtime from `*.csproj`, `Directory.Build.props`, `global.json`, repository configuration, or the user's explicit request. Pass `targetRuntime` using values such as `net10.0`, `net9.0`, `net8.0`, `net6.0`, or `netframework4.8`.
-
-If no discovered LINQPad matches the target runtime:
-
-1. Ask whether to install the matching LINQPad version.
-2. Offer upgrading the code to a runtime supported by the newest discovered LINQPad.
-3. Offer downgrading the code to a runtime supported by the oldest discovered LINQPad.
-
-If the user does not answer or autonomous iteration is enabled, use `runtimeFallback: "compatible"`. Continue with the closest available LINQPad, use C# syntax and APIs supported by the target runtime, and report that exact-runtime compatibility was not established. Use `runtimeFallback: "strict"` only when exact runtime compatibility is mandatory.
 
 ## Pre-Deployment Verification
 
