@@ -16,7 +16,9 @@ LINQPad MCP 是一个面向 VS Code 的本地 MCP Server 与 VS Code 扩展，�
 
 ### 初衷
 
-在 VS Code 中使用 LINQPad 时，通常需要在编辑器、查询窗口和数据库工具之间来回切换。这个项目希望让 Agent 可以在本地工作区内发现 LINQPad、读取可复用脚本、编写并执行 C# 查询，同时保留数据库连接凭据与外部上传逻辑的边界。
+Agent 在测试代码时，经常会尝试创建临时编译项目和临时代码来验证逻辑，但 MSBuild 效率较慢，而且还需要额外抓取命令行输出。相比之下，LINQPad 非常适合快速、灵活地验证小型 C# 代码逻辑。
+
+由于每次都要告诉 Agent 调用 LINQPad 进行验证比较麻烦，因此用 GitHub Copilot 搓了这个 MCP Server，让 Agent 能直接发现并调用本机 LINQPad，在小型代码验证场景中减少临时项目创建、构建等待和输出解析的成本。
 
 最初的主要目标包括：
 
@@ -93,7 +95,9 @@ LINQPad MCP is a local MCP server and VS Code extension for discovering, reading
 
 ### Motivation
 
-Using LINQPad from VS Code usually requires switching between the editor, LINQPad, database tools, and reusable query scripts. This project aims to bring those capabilities into a VS Code workspace while keeping database credentials and external-upload behavior outside the MCP server boundary.
+When agents test code, they often create temporary compilation projects and temporary source files. MSBuild can be slow for this purpose, and the agent also has to capture and parse command-line output. By contrast, LINQPad is fast and flexible for validating small C# code snippets.
+
+It was inconvenient to remind the agent to use LINQPad for verification every time, so this MCP server was built with GitHub Copilot. It lets the agent discover and invoke local LINQPad directly, reducing temporary-project creation, build waiting, and command-output handling for small code-validation tasks.
 
 The original goals were:
 
