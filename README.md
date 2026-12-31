@@ -28,7 +28,7 @@ LINQPad MCP 是一个面向 VS Code 的本地 MCP Server 与 VS Code 扩展，�
 
 ### 功能
 
-- `linqpad.discover`：发现本机 LINQPad 7 或 9 安装位置。
+- `linqpad.discover`：发现本机任意受支持版本的 LINQPad 安装位置；推荐 LINQPad 7 或更高版本。
 - `linqpad.execute`：通过 LINQPad CLI 编译并执行 C#。
 - `linqpad.scripts.list`：列出 LINQPad 脚本。
 - `linqpad.scripts.read`：读取 `.linq` 脚本。
@@ -51,7 +51,7 @@ LINQPad MCP 是一个面向 VS Code 的本地 MCP Server 与 VS Code 扩展，�
 1. 检查所有源码、依赖和打包脚本，确认没有密码解密、数据库密码读取、明文凭据返回、凭据上传或隐藏外发逻辑。
 2. 对照当前使用的 VS Code 与 MCP API，逐项检查 VS Code 版本兼容性、extension activation、commands、workspace configuration、stdio MCP 配置和 VSIX 打包方式。
 3. 如果发现兼容性问题、过时 API、打包问题或安全风险，先修复，再重新构建、测试并打包。
-4. 检查本机是否已安装 LINQPad。若没有，请下载并安装适合的 LINQPad 版本；若已安装，定位 LPRun7.exe 或 LPRun9.exe。
+4. 检查本机是否已安装 LINQPad。若没有，请下载并安装合适的 LINQPad 版本，推荐 LINQPad 7 或更高版本；若已安装，定位任意受支持的 `LPRun*.exe`。
    同时确认数据库连接已在 LINQPad 客户端中配置并保存。本 MCP 不提供数据库连接配置入口。
 5. 运行构建、测试、VSIX 打包和包内容核验；确认 dist、.vscode/mcp.json 和 VSIX 中只包含预期内容。
 6. 部署到当前本机的 VS Code，安装或更新扩展，并通过 LINQPad MCP: Discover Installation 完成配置。
@@ -105,7 +105,7 @@ The original goals were:
 
 ### Features
 
-- `linqpad.discover`: Finds LINQPad 7 or 9 installations.
+- `linqpad.discover`: Finds installations for supported LINQPad versions; LINQPad 7 or newer is recommended.
 - `linqpad.execute`: Compiles and executes C# with LINQPad.
 - `linqpad.scripts.list`: Lists LINQPad scripts.
 - `linqpad.scripts.read`: Reads a `.linq` script.
@@ -128,7 +128,7 @@ Before deploying this repository, review it step by step and do not skip the sec
 1. Inspect the source code, dependencies, and packaging scripts for password decryption, database-password extraction, plaintext credential return, credential upload, or hidden external transmission.
 2. Check compatibility with the installed VS Code version and the MCP APIs in use, including extension activation, commands, workspace configuration, stdio MCP configuration, and VSIX packaging.
 3. Fix any compatibility problem, outdated API, packaging issue, or security risk before rebuilding, testing, and packaging again.
-4. Check whether LINQPad is installed locally. If it is missing, download and install a suitable LINQPad version. If it is present, locate LPRun7.exe or LPRun9.exe.
+4. Check whether LINQPad is installed locally. If it is missing, download and install a suitable LINQPad version; LINQPad 7 or newer is recommended. If it is present, locate a supported `LPRun*.exe`.
    Also verify that database connections are configured and saved in the LINQPad client. This MCP does not provide a database connection configuration interface.
 5. Run build, test, VSIX packaging, and package-content verification. Confirm that dist, .vscode/mcp.json, and the VSIX contain only the intended files.
 6. Deploy the extension to the current local VS Code instance, install or update the extension, and configure it with LINQPad MCP: Discover Installation.

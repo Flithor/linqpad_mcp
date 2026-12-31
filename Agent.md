@@ -14,7 +14,7 @@ This repository contains:
 
 - Windows for LINQPad discovery and execution.
 - Node.js 22 or later.
-- LINQPad 7 or LINQPad 9 with `LPRun7.exe` or `LPRun9.exe` available.
+- Any supported LINQPad installation with an `LPRun*.exe` command-line runner available. LINQPad 7 or newer is recommended.
 - VS Code 1.95 or later for extension deployment.
 - Network access only if dependencies must be downloaded during build or packaging.
 
@@ -49,7 +49,7 @@ The standard package script performs:
 1. Building the MCP server.
 2. Copying `dist` into `vscode-extension/dist/linqpad-mcp`.
 3. Building the VS Code extension.
-4. Creating `linqpad-mcp-vscode-0.1.0.vsix`.
+4. Optionally creating `linqpad-mcp-vscode-0.1.0.vsix` locally. VSIX packages are build artifacts and must not be committed to Git.
 
 ### 2. Install the VSIX
 
@@ -134,7 +134,7 @@ D:\working-directory\linqpad_mcp\dist\server.js
 Example:
 
 ```powershell
-$env:LINQPAD_MCP_LINQPAD_PATH = "C:\Program Files\LINQPad9"
+$env:LINQPAD_MCP_LINQPAD_PATH = "C:\Program Files\LINQPad"
 $env:LINQPAD_MCP_CONNECTIONS_FILE = "$env:APPDATA\LINQPad\ConnectionsV2.xml"
 $env:LINQPAD_MCP_SCRIPTS_DIRECTORY = "$env:USERPROFILE\Documents\LINQPad Queries\MCP Reusable"
 $env:LINQPAD_MCP_PRODUCTION_HOSTS = "sql-prod01.example.com,sql-prod02.example.com"
@@ -155,7 +155,7 @@ Example VS Code MCP configuration:
       "command": "node",
       "args": ["D:/working-directory/linqpad_mcp/dist/server.js"],
       "env": {
-        "LINQPAD_MCP_LINQPAD_PATH": "C:/Program Files/LINQPad9",
+        "LINQPAD_MCP_LINQPAD_PATH": "C:/Program Files/LINQPad",
         "LINQPAD_MCP_PRODUCTION_HOSTS": "sql-prod01.example.com"
       }
     }
@@ -198,7 +198,7 @@ A clean deployment should produce no matches.
 
 ### LINQPad is not detected
 
-- Confirm `LPRun9.exe` or `LPRun7.exe` exists in the selected directory.
+- Confirm a supported `LPRun*.exe` exists in the selected directory.
 - Set `LINQPAD_MCP_LINQPAD_PATH` explicitly.
 - Run `linqpad.discover` and inspect the returned installation paths.
 

@@ -25,6 +25,27 @@ function candidateName(major: number, arm64 = false, x64 = false): string[] {
   return names;
 }
 
+async function findAnyLprun(directory: string, hintMajor = 0): Promise<{ major: number; version: string; lprunPath: string; executableName: string } | undefined> {
+  let entries;
+  try { entries = await fs.readdir(directory, { withFileTypes: true }); } catch { return undefined; }
+  const runners = entries
+    .filter(entry => entry.isFile() && /^lprun.*\.exe$/i.test(entry.name))
+    .sort((a, b) => b.name.localeCompare(a.name));
+  for (const entry of runners) {
+    const match = entry.name.match(/^LPRun(\d+)?(?:-(arm64|x64))?\.exe$/i);
+    if (!match) continue;
+    const major = match[1] ? Number(match[1]) : hintMajor;
+    if (!major && !hintMajor) continue;
+    return {
+      major: major || hintMajor,
+      version: major ? `${major}.x` : "unknown",
+      lprunPath: path.join(directory, entry.name),
+      executableName: entry.name
+    };
+  }
+  return undefined;
+}
+
 export async function discoverLinqPad(configuredPath?: string): Promise<LinqPadInstallation[]> {
   const found = new Map<string, LinqPadInstallation>();
 
@@ -32,14 +53,22 @@ export async function discoverLinqPad(configuredPath?: string): Promise<LinqPadI
     if (!installPath) return;
     const normalized = path.resolve(installPath.trim().replace(/"/g, ""));
     if (!(await exists(normalized))) return;
-    const major = hintMajor ?? (normalized.match(/LINQPad(\d+)/i)?.[1] ? Number(normalized.match(/LINQPad(\d+)/i)![1]) : 0);
-    if (!major) return;
-    for (const executableName of candidateName(major)) {
-      const lprunPath = path.join(normalized, executableName);
-      if (await exists(lprunPath)) {
-        found.set(normalized.toLowerCase(), { major, version: `${major}.x`, installPath: normalized, lprunPath, executableName });
-        break;
+    const folderMajor = normalized.match(/LINQPad(\d+)/i)?.[1] ? Number(normalized.match(/LINQPad(\d+)/i)![1]) : 0;
+    const major = hintMajor ?? folderMajor;
+
+    if (major) {
+      for (const executableName of candidateName(major)) {
+        const lprunPath = path.join(normalized, executableName);
+        if (await exists(lprunPath)) {
+          found.set(normalized.toLowerCase(), { major, version: `${major}.x`, installPath: normalized, lprunPath, executableName });
+          return;
+        }
       }
+    }
+
+    const runner = await findAnyLprun(normalized, major || folderMajor);
+    if (runner) {
+      found.set(normalized.toLowerCase(), { ...runner, installPath: normalized });
     }
   };
 
@@ -73,12 +102,19 @@ export async function discoverLinqPad(configuredPath?: string): Promise<LinqPadI
 
   const commonRoots = [
     path.join(homedir(), "AppData", "Local", "Programs", "LINQPad"),
-    "D:\\应用软件\\工具软件\\LINQPad9",
-    "D:\\应用软件\\工具软件\\LINQPad7",
-    "C:\\Program Files\\LINQPad8",
-    "C:\\Program Files\\LINQPad7"
+    path.join(homedir(), "AppData", "Local", "Programs"),
+    "D:\\应用软件\\工具软件",
+    "C:\\Program Files",
+    "C:\\Program Files (x86)"
   ];
-  for (const root of commonRoots) await add(root);
+  for (const root of commonRoots) {
+    await add(root);
+    let entries: import("node:fs").Dirent[] = [];
+    try { entries = await fs.readdir(root, { withFileTypes: true }); } catch { entries = []; }
+    for (const entry of entries) {
+      if (entry.isDirectory() && /^LINQPad/i.test(entry.name)) await add(path.join(root, entry.name));
+    }
+  }
 
   return [...found.values()].sort((a, b) => b.major - a.major);
 }
@@ -116,9 +152,18 @@ export async function executeLinqPad(installation: LinqPadInstallation, options:
   args.push(scriptPath);
   if (options.arguments) args.push(...options.arguments);
 
+  const legacyArgs: string[] = [scriptPath, `-format=${options.format ?? "text"}`];
+  if (options.compileOnly) legacyArgs.push("-compileonly");
+  if (options.connectionName) legacyArgs.push(`-cxname=${options.connectionName}`);
+  if (options.arguments) legacyArgs.push(...options.arguments);
+
   const start = Date.now();
   try {
-    const result = await runProcess(installation.lprunPath, args, options.timeoutMs ?? 120000);
+    let result = await runProcess(installation.lprunPath, args, options.timeoutMs ?? 120000);
+    const looksLikeSwitchMismatch = /unrecognized|unknown option|invalid option|not a valid option|argument/i.test(`${result.stdout}\n${result.stderr}`);
+    if (result.exitCode !== 0 && installation.major < 7 && looksLikeSwitchMismatch) {
+      result = await runProcess(installation.lprunPath, legacyArgs, options.timeoutMs ?? 120000);
+    }
     return { ...result, durationMs: Date.now() - start };
   } finally {
     await fs.rm(workDir, { recursive: true, force: true });

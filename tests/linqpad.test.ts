@@ -7,9 +7,17 @@ import { discoverLinqPad } from "../src/linqpad.js";
 import { saveReusableScript } from "../src/scripts.js";
 
 describe("LINQPad discovery", () => {
-  it("finds the configured LINQPad 9 installation", async () => {
-    const installations = await discoverLinqPad("D:\\应用软件\\工具软件\\LINQPad9");
-    expect(installations.some(item => item.major === 9)).toBe(true);
+  it("finds an arbitrary LPRun executable in a configured directory", async () => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), "linqpad-install-"));
+    try {
+      await fs.writeFile(path.join(directory, "LPRun10-x64.exe"), "", "utf8");
+      const installations = await discoverLinqPad(directory);
+      expect(installations).toEqual(expect.arrayContaining([
+        expect.objectContaining({ major: 10, executableName: "LPRun10-x64.exe", installPath: directory })
+      ]));
+    } finally {
+      await fs.rm(directory, { recursive: true, force: true });
+    }
   });
 });
 

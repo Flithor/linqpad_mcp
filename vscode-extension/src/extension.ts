@@ -36,24 +36,30 @@ export function activate(context: vscode.ExtensionContext) {
 async function discoverLinqPadInstallation(): Promise<string | undefined> {
   const candidateRoots = [
     process.env.LINQPAD_MCP_LINQPAD_PATH,
+    process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, "Programs", "LINQPad") : undefined,
     process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, "LINQPad") : undefined,
-    process.env.PROGRAMFILES ? path.join(process.env.PROGRAMFILES, "LINQPad9") : undefined,
-    process.env.PROGRAMFILES ? path.join(process.env.PROGRAMFILES, "LINQPad7") : undefined,
-    process.env["ProgramFiles(x86)"] ? path.join(process.env["ProgramFiles(x86)"]!, "LINQPad9") : undefined,
-    process.env["ProgramFiles(x86)"] ? path.join(process.env["ProgramFiles(x86)"]!, "LINQPad7") : undefined,
-    "D:\\应用软件\\工具软件\\LINQPad9",
-    "D:\\应用软件\\工具软件\\LINQPad7",
-    "C:\\Program Files\\LINQPad9",
-    "C:\\Program Files\\LINQPad7"
+    process.env.PROGRAMFILES,
+    process.env["ProgramFiles(x86)"],
+    "D:\\应用软件\\工具软件",
+    "C:\\Program Files",
+    "C:\\Program Files (x86)"
   ].filter((item): item is string => Boolean(item));
 
   for (const root of candidateRoots) {
-    if (fs.existsSync(path.join(root, "LPRun9.exe")) || fs.existsSync(path.join(root, "LPRun7.exe"))) {
-      return root;
+    if (!fs.existsSync(root)) continue;
+    const directories = fs.statSync(root).isDirectory()
+      ? [root, ...fs.readdirSync(root, { withFileTypes: true })
+          .filter(entry => entry.isDirectory() && /^LINQPad/i.test(entry.name))
+          .map(entry => path.join(root, entry.name))]
+      : [root];
+    for (const directory of directories) {
+      if (!fs.existsSync(directory) || !fs.statSync(directory).isDirectory()) continue;
+      const runner = fs.readdirSync(directory).find(file => /^LPRun.*\.exe$/i.test(file));
+      if (runner) return directory;
     }
   }
 
-  const powerShellScript = "$candidates=@('D:\\应用软件\\工具软件\\LINQPad9','D:\\应用软件\\工具软件\\LINQPad7','C:\\Program Files\\LINQPad9','C:\\Program Files\\LINQPad7','C:\\Program Files (x86)\\LINQPad9','C:\\Program Files (x86)\\LINQPad7'); foreach($p in $candidates){ if(Test-Path (Join-Path $p 'LPRun9.exe')){$p;break}; if(Test-Path (Join-Path $p 'LPRun7.exe')){$p;break} }";
+  const powerShellScript = "$roots=@($env:LINQPAD_MCP_LINQPAD_PATH,$env:LOCALAPPDATA+'\\Programs\\LINQPad',$env:LOCALAPPDATA+'\\LINQPad',$env:PROGRAMFILES,[Environment]::GetFolderPath('ProgramFilesX86'),'D:\\应用软件\\工具软件','C:\\Program Files','C:\\Program Files (x86)') | Where-Object { $_ } | Select-Object -Unique; foreach($root in $roots){ if(Test-Path $root){ $dirs=@($root); $dirs += Get-ChildItem -Path $root -Directory -Filter 'LINQPad*' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName; foreach($dir in $dirs){ $runner=Get-ChildItem -Path $dir -File -Filter 'LPRun*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1; if($runner){ $dir; break } } } }";
   try {
     const result = await new Promise<string>((resolve, reject) => {
       execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", powerShellScript], { windowsHide: true }, (error, stdout) => {
