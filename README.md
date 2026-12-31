@@ -14,6 +14,8 @@ LINQPad MCP 是一个面向 VS Code 的本地 MCP Server 与 VS Code 扩展，�
 
 `linqpad.execute` 使用脚本指定或 LINQPad 当前上下文中的连接执行数据库操作；在执行前，请先确认目标连接已在 LINQPad 中配置，并且不是生产数据库。
 
+执行数据库或普通 C# 验证前，应明确目标运行时，例如 `net8.0`、`net6.0` 或 `netframework4.8`，并传入 `targetRuntime`。若没有兼容的 LINQPad，Agent 应询问用户选择：安装匹配版本、升级代码以匹配较新运行时，或降级代码以匹配较旧运行时。若用户跳过回答或处于连续自主迭代模式，应使用 `runtimeFallback: "compatible"`，继续采用已安装环境中兼容的方案，并将 C# 语法限制在目标运行时支持的语言版本内。
+
 ### 初衷
 
 Agent 在测试代码时，经常会尝试创建临时编译项目和临时代码来验证逻辑，但 MSBuild 效率较慢，而且还需要额外抓取命令行输出。相比之下，LINQPad 非常适合快速、灵活地验证小型 C# 代码逻辑。
@@ -31,7 +33,7 @@ Agent 在测试代码时，经常会尝试创建临时编译项目和临时代�
 ### 功能
 
 - `linqpad.discover`：发现本机任意受支持版本的 LINQPad 安装位置；推荐 LINQPad 7 或更高版本。
-- `linqpad.execute`：通过 LINQPad CLI 编译并执行 C#。
+- `linqpad.execute`：通过 LINQPad CLI 编译并执行 C#；支持传入 `targetRuntime` 和 `runtimeFallback`，明确目标 .NET 或 .NET Framework 运行时。
 - `linqpad.scripts.list`：列出 LINQPad 脚本。
 - `linqpad.scripts.read`：读取 `.linq` 脚本。
 - `linqpad.scripts.save`：保存可复用脚本及可选连接 ID。
@@ -93,6 +95,8 @@ LINQPad MCP is a local MCP server and VS Code extension for discovering, reading
 
 `linqpad.execute` uses the connection selected by the script or by LINQPad's current context. Before database execution, verify that the target connection is already configured in LINQPad and is not a production database.
 
+Before database or ordinary C# validation, declare the target runtime explicitly, such as `net8.0`, `net6.0`, or `netframework4.8`, through `targetRuntime`. If no compatible LINQPad is available, the Agent should ask whether to install the matching LINQPad version, upgrade the code to a newer runtime, or downgrade the code to an older runtime. If the user skips the question or uses unattended/continuous iteration, use `runtimeFallback: "compatible"` and keep C# syntax within the target runtime's supported language level.
+
 ### Motivation
 
 When agents test code, they often create temporary compilation projects and temporary source files. MSBuild can be slow for this purpose, and the agent also has to capture and parse command-line output. By contrast, LINQPad is fast and flexible for validating small C# code snippets.
@@ -110,7 +114,7 @@ The original goals were:
 ### Features
 
 - `linqpad.discover`: Finds installations for supported LINQPad versions; LINQPad 7 or newer is recommended.
-- `linqpad.execute`: Compiles and executes C# with LINQPad.
+- `linqpad.execute`: Compiles and executes C# with LINQPad. It accepts `targetRuntime` and `runtimeFallback` to declare the intended .NET or .NET Framework runtime.
 - `linqpad.scripts.list`: Lists LINQPad scripts.
 - `linqpad.scripts.read`: Reads a `.linq` script.
 - `linqpad.scripts.save`: Saves a reusable script and optional connection ID.

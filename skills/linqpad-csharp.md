@@ -5,13 +5,16 @@ Use LINQPad MCP for fast C# validation, data transformation, LINQ diagnostics, a
 ## Execution rules
 
 1. Prefer `linqpad.execute` over creating temporary projects for small C# experiments.
-2. Use `kind: "Expression"` for bare expressions and `kind: "Statements"` for complete statements that end with semicolons.
-3. Use `compileOnly: true` when compilation is the only required result.
-4. Set a bounded timeout. Prefer 120 seconds or less unless the operation is demonstrably long-running.
-5. Do not write untrusted scripts to disk outside the LINQPad temporary or reusable-script directories.
-6. For database work, call `linqpad.connections.list` first and only use connections marked `safe: true`.
-7. Never request or return an unmasked production connection string. Production access is denied by the server.
-8. In LINQPad Program or Statements scripts, obtain the active contextual connection string via `this.Database.GetConnectionString()`. Pass it only to the current local database operation; never call `Dump()`, `Console.WriteLine`, or serialize it to output.
+2. Before execution, determine the intended runtime from `*.csproj`, `Directory.Build.props`, `global.json`, the repository's target framework, or the user's explicit request. Use values such as `net8.0`, `net6.0`, or `netframework4.8` in `targetRuntime`.
+3. Use `kind: "Expression"` for bare expressions and `kind: "Statements"` for complete statements that end with semicolons.
+4. Use `compileOnly: true` when compilation is the only required result.
+5. Set a bounded timeout. Prefer 120 seconds or less unless the operation is demonstrably long-running.
+6. Do not write untrusted scripts to disk outside the LINQPad temporary or reusable-script directories.
+7. If no installed LINQPad matches `targetRuntime`, ask the user to choose: install that LINQPad version, upgrade the code to a runtime supported by the newest installed LINQPad, or downgrade the code to a runtime supported by the oldest installed LINQPad.
+8. If the user skips the choice or requests unattended/continuous agent iteration, use `runtimeFallback: "compatible"`, select the nearest available runtime, and keep C# syntax and APIs within the target runtime's supported C# language level. Do not silently claim exact runtime compatibility.
+9. For database work, call `linqpad.connections.list` first and only use connections marked `safe: true`.
+10. Never request or return an unmasked production connection string. Production access is denied by the server.
+11. In LINQPad Program or Statements scripts, obtain the active contextual connection string via `this.Database.GetConnectionString()`. Pass it only to the current local database operation; never call `Dump()`, `Console.WriteLine`, or serialize it to output.
 
 ## Script reuse
 

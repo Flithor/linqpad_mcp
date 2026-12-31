@@ -3,7 +3,7 @@ import path from "node:path";
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import { readConnections } from "../src/database.js";
-import { discoverLinqPad } from "../src/linqpad.js";
+import { discoverLinqPad, selectLinqPadInstallation } from "../src/linqpad.js";
 import { saveReusableScript } from "../src/scripts.js";
 
 describe("LINQPad discovery", () => {
@@ -18,6 +18,26 @@ describe("LINQPad discovery", () => {
     } finally {
       await fs.rm(directory, { recursive: true, force: true });
     }
+  });
+});
+
+describe("LINQPad runtime selection", () => {
+  const installations = [
+    { major: 9, version: "9.x", installPath: "C:\\LINQPad9", lprunPath: "C:\\LINQPad9\\LPRun9.exe", executableName: "LPRun9.exe" },
+    { major: 7, version: "7.x", installPath: "C:\\LINQPad7", lprunPath: "C:\\LINQPad7\\LPRun7.exe", executableName: "LPRun7.exe" },
+    { major: 5, version: "5.x", installPath: "C:\\LINQPad5", lprunPath: "C:\\LINQPad5\\LPRun5.exe", executableName: "LPRun5.exe" }
+  ];
+
+  it("selects a framework-era runner for netframework targets", () => {
+    expect(selectLinqPadInstallation(installations, "netframework4.8")?.major).toBe(5);
+  });
+
+  it("selects a sufficiently new runner for modern .NET targets", () => {
+    expect(selectLinqPadInstallation(installations, "net8.0")?.major).toBe(9);
+  });
+
+  it("reports no match when no runner is sufficiently new", () => {
+    expect(selectLinqPadInstallation([installations[1]], "net10.0")).toBeUndefined();
   });
 });
 

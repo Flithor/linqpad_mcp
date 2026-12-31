@@ -119,6 +119,8 @@ export async function discoverLinqPad(configuredPath?: string): Promise<LinqPadI
   return [...found.values()].sort((a, b) => b.major - a.major);
 }
 
+export type RuntimeFallback = "strict" | "compatible";
+
 export type ExecuteOptions = {
   code: string;
   kind?: "Expression" | "Statements" | "Program";
@@ -130,7 +132,45 @@ export type ExecuteOptions = {
   compileOnly?: boolean;
   nugetReferences?: string[];
   namespaces?: string[];
+  targetRuntime?: string;
+  runtimeFallback?: RuntimeFallback;
+  linqPadPath?: string;
 };
+
+export function selectLinqPadInstallation(
+  installations: LinqPadInstallation[],
+  targetRuntime?: string,
+  preferredPath?: string
+): LinqPadInstallation | undefined {
+  if (preferredPath?.trim()) {
+    const normalized = path.resolve(preferredPath.trim().replace(/"/g, "")).toLowerCase();
+    const preferred = installations.find(item => item.installPath.toLowerCase() === normalized);
+    if (preferred && !targetRuntime?.trim()) return preferred;
+  }
+
+  if (!targetRuntime?.trim()) return preferredPath?.trim()
+    ? installations.find(item => item.installPath.toLowerCase() === path.resolve(preferredPath.trim().replace(/"/g, "")).toLowerCase()) ?? installations[0]
+    : installations[0];
+  const runtime = targetRuntime.trim().toLowerCase();
+
+  if (runtime.includes("netframework") || /^\.net\s*framework|^net4/.test(runtime)) {
+    const frameworkMatch = [...installations].sort((a, b) => b.major - a.major).find(item => item.major <= 6);
+    if (frameworkMatch) return frameworkMatch;
+  }
+
+  const netMatch = runtime.match(/(?:net|\.net)([0-9]+)(?:\.([0-9]+))?/i);
+  if (netMatch) {
+    const major = Number(netMatch[1]);
+    if (major >= 6) {
+      const minimumLinqPadMajor = major === 6 || major === 7 ? 7 : major;
+      return [...installations]
+        .filter(item => item.major >= minimumLinqPadMajor)
+        .sort((a, b) => b.major - a.major)[0];
+    }
+  }
+
+  return undefined;
+}
 
 export async function executeLinqPad(installation: LinqPadInstallation, options: ExecuteOptions): Promise<{ exitCode: number; stdout: string; stderr: string; durationMs: number }> {
   const workDir = await fs.mkdtemp(path.join(tmpdir(), "linqpad-mcp-"));

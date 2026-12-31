@@ -5,7 +5,7 @@ import { z } from "zod";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import { discoverLinqPad, executeLinqPad } from "./linqpad.js";
+import { discoverLinqPad, executeLinqPad, selectLinqPadInstallation } from "./linqpad.js";
 import { defaultConnectionsFile, defaultScriptsDirectory, loadServerConfig } from "./config.js";
 import { readConnections } from "./database.js";
 import { listScripts, saveReusableScript } from "./scripts.js";
@@ -13,10 +13,20 @@ import { listScripts, saveReusableScript } from "./scripts.js";
 const config = loadServerConfig();
 const server = new McpServer({ name: "linqpad-mcp", version: "0.1.0" });
 
-async function getInstallation(configuredPath?: string) {
+async function getInstallation(configuredPath?: string, targetRuntime?: string, runtimeFallback: "strict" | "compatible" = "compatible") {
   const installations = await discoverLinqPad(configuredPath ?? config.linqPadPath);
   if (!installations.length) throw new Error("LINQPad was not found. Set LINQPAD_MCP_LINQPAD_PATH or configure the VS Code setting linqpadMcp.linqPadPath.");
-  return installations[0];
+
+  const selected = selectLinqPadInstallation(installations, targetRuntime, configuredPath);
+  if (selected) {
+    const exactMatch = !targetRuntime || Boolean(selectLinqPadInstallation(installations, targetRuntime));
+    return { installation: selected, fallbackUsed: !exactMatch };
+  }
+
+  if (runtimeFallback === "strict") {
+    throw new Error(`No discovered LINQPad version is compatible with target runtime '${targetRuntime}'. Install the matching LINQPad version, or choose compatible code syntax and a newer/older runtime scenario.`);
+  }
+  return { installation: installations[0], fallbackUsed: true };
 }
 
 server.registerTool("linqpad.discover", {
@@ -38,12 +48,16 @@ server.registerTool("linqpad.execute", {
     format: z.enum(["text", "html", "htmlfrag", "csv", "csvi"]).default("text"),
     compileOnly: z.boolean().default(false),
     nugetReferences: z.array(z.string()).optional(),
-    namespaces: z.array(z.string()).optional()
+    namespaces: z.array(z.string()).optional(),
+    targetRuntime: z.string().optional().describe("Target runtime such as net8.0, net6.0, or netframework4.8"),
+    runtimeFallback: z.enum(["strict", "compatible"]).default("compatible"),
+    linqPadPath: z.string().optional().describe("Optional explicit LINQPad installation directory")
   }
 }, async (input) => {
-  const installation = await getInstallation();
+  const selection = await getInstallation(input.linqPadPath, input.targetRuntime, input.runtimeFallback);
+  const installation = selection.installation;
   const result = await executeLinqPad(installation, input);
-  return { content: [{ type: "text", text: JSON.stringify({ installation: { major: installation.major, lprunPath: installation.lprunPath }, ...result }, null, 2) }] };
+  return { content: [{ type: "text", text: JSON.stringify({ targetRuntime: input.targetRuntime ?? null, runtimeFallback: input.runtimeFallback, runtimeFallbackUsed: selection.fallbackUsed, installation: { major: installation.major, lprunPath: installation.lprunPath }, ...result }, null, 2) }] };
 });
 
 server.registerTool("linqpad.scripts.list", {
