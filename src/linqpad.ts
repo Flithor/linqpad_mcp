@@ -72,7 +72,22 @@ export async function discoverLinqPad(configuredPath?: string): Promise<LinqPadI
     }
   };
 
-  if (configuredPath) await add(configuredPath);
+  const explicitPath = configuredPath?.trim();
+  if (explicitPath) {
+    for (const configuredDirectory of explicitPath!.split(/[;,]/).map(value => value.trim()).filter(Boolean)) {
+      const normalizedInput = path.resolve(configuredDirectory.trim().replace(/"/g, ""));
+      let directory = normalizedInput;
+      try {
+        if ((await fs.stat(normalizedInput)).isFile() && /^LPRun.*\.exe$/i.test(path.basename(normalizedInput))) {
+          directory = path.dirname(normalizedInput);
+        }
+      } catch {
+        // An explicit path that does not exist is not replaced by a global scan.
+      }
+      await add(directory);
+    }
+    return [...found.values()].sort((a, b) => b.major - a.major);
+  }
 
   const registryRoots = [
     "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
@@ -143,14 +158,31 @@ export function selectLinqPadInstallation(
   preferredPath?: string
 ): LinqPadInstallation | undefined {
   if (preferredPath?.trim()) {
-    const normalized = path.resolve(preferredPath.trim().replace(/"/g, "")).toLowerCase();
-    const preferred = installations.find(item => item.installPath.toLowerCase() === normalized);
-    if (preferred && !targetRuntime?.trim()) return preferred;
+    const preferredDirectories = preferredPath.split(/[;,]/).map(value => value.trim()).filter(Boolean).map(value => {
+      const normalized = path.resolve(value.replace(/"/g, ""));
+      return /^LPRun.*\.exe$/i.test(path.basename(normalized)) ? path.dirname(normalized) : normalized;
+    });
+    for (const directory of preferredDirectories) {
+      const normalized = path.resolve(directory.replace(/"/g, "")).toLowerCase();
+      const preferred = installations.find(item => item.installPath.toLowerCase() === normalized);
+      if (preferred && !targetRuntime?.trim()) return preferred;
+    }
   }
 
-  if (!targetRuntime?.trim()) return preferredPath?.trim()
-    ? installations.find(item => item.installPath.toLowerCase() === path.resolve(preferredPath.trim().replace(/"/g, "")).toLowerCase()) ?? installations[0]
-    : installations[0];
+  if (!targetRuntime?.trim()) {
+    if (preferredPath?.trim()) {
+      const preferredDirectories = preferredPath.split(/[;,]/).map(value => value.trim()).filter(Boolean).map(value => {
+        const normalized = path.resolve(value.replace(/"/g, ""));
+        return /^LPRun.*\.exe$/i.test(path.basename(normalized)) ? path.dirname(normalized) : normalized;
+      });
+      for (const directory of preferredDirectories) {
+        const normalized = path.resolve(directory.replace(/"/g, "")).toLowerCase();
+        const preferred = installations.find(item => item.installPath.toLowerCase() === normalized);
+        if (preferred) return preferred;
+      }
+    }
+    return installations[0];
+  }
   const runtime = targetRuntime.trim().toLowerCase();
 
   if (runtime.includes("netframework") || /^\.net\s*framework|^net4/.test(runtime)) {

@@ -19,6 +19,27 @@ describe("LINQPad discovery", () => {
       await fs.rm(directory, { recursive: true, force: true });
     }
   });
+
+  it("accepts a direct LPRun executable path", async () => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), "linqpad-executable-"));
+    const executable = path.join(directory, "LPRun11.exe");
+    try {
+      await fs.writeFile(executable, "", "utf8");
+      const installations = await discoverLinqPad(executable);
+      expect(installations).toEqual(expect.arrayContaining([
+        expect.objectContaining({ major: 11, executableName: "LPRun11.exe", installPath: directory })
+      ]));
+    } finally {
+      await fs.rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("does not fall back to global discovery when a configured path is missing", async () => {
+    const missingDirectory = path.join(os.tmpdir(), `linqpad-missing-${Date.now()}`);
+    const installations = await discoverLinqPad(missingDirectory);
+    expect(installations).toEqual([]);
+  });
+
 });
 
 describe("LINQPad runtime selection", () => {

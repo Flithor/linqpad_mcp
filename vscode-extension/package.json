@@ -2,10 +2,10 @@
   "name": "linqpad-mcp-vscode",
   "displayName": "LINQPad MCP",
   "description": "Configure and launch a LINQPad MCP server from VS Code",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "local",
   "engines": {
-    "vscode": "^1.95.0"
+    "vscode": "^1.101.0"
   },
   "categories": [
     "Other"
@@ -23,7 +23,6 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
     "fast-xml-parser": "^5.12.2",
-    "linqpad-mcp": "file:..",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -32,13 +31,28 @@
     "@vscode/vsce": "^3.2.1",
     "typescript": "^5.7.2"
   },
-  "files": [
-    "dist",
-    "node_modules",
-    "package.json",
-    "README.md"
-  ],
   "contributes": {
+    "chatSkills": [
+      {
+        "path": "./skills/linqpad-csharp/SKILL.md"
+      }
+    ],
+    "chatInstructions": [
+      {
+        "path": "./instructions/linqpad-csharp.instructions.md"
+      }
+    ],
+    "chatAgents": [
+      {
+        "path": "./agents/linqpad-csharp.agent.md"
+      }
+    ],
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "linqpadMcpProvider",
+        "label": "LINQPad MCP"
+      }
+    ],
     "commands": [
       {
         "command": "linqpadMcp.configure",
@@ -53,9 +67,12 @@
       "title": "LINQPad MCP",
       "properties": {
         "linqpadMcp.linqPadPath": {
-          "type": "string",
-          "default": "",
-          "description": "LINQPad installation directory. Leave empty to discover through the Windows registry."
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "LINQPad installation directories. Leave empty to discover through the Windows registry and common locations."
         },
         "linqpadMcp.productionHosts": {
           "type": "array",

@@ -15,7 +15,7 @@ This repository contains:
 - Windows for LINQPad discovery and execution.
 - Node.js 22 or later.
 - Any supported LINQPad installation with an `LPRun*.exe` command-line runner available. LINQPad 7 or newer is recommended.
-- VS Code 1.95 or later for extension deployment.
+- VS Code 1.101 or later for MCP provider and Chat customization contributions.
 - Network access only if dependencies must be downloaded during build or packaging.
 
 ### Security Requirements
@@ -75,25 +75,9 @@ Open a workspace in VS Code, then run:
 - `LINQPad MCP: Discover Installation`, or
 - `LINQPad MCP: Configure` to select the LINQPad installation folder.
 
-The extension writes `.vscode/mcp.json` with this structure:
+The extension registers a stdio MCP server through `mcpServerDefinitionProviders`. It also contributes `chatSkills`, `chatInstructions`, and `chatAgents` for LINQPad C# execution guidance.
 
-```json
-{
-  "servers": {
-    "linqpad-mcp": {
-      "type": "stdio",
-      "command": "<VS Code Node executable>",
-      "args": ["<extension path>/dist/linqpad-mcp/server.js"],
-      "env": {
-        "LINQPAD_MCP_LINQPAD_PATH": "<LINQPad installation directory>",
-        "LINQPAD_MCP_PRODUCTION_HOSTS": "host1,host2"
-      }
-    }
-  }
-}
-```
-
-Do not commit real production host names or sensitive workspace configuration unless approved by the organization.
+Do not add credentials or production host names to extension-provided prompt files or shared configuration unless approved by the organization.
 
 ### 4. Verify in VS Code
 
@@ -101,8 +85,8 @@ After installation:
 
 1. Open the Command Palette.
 2. Run `LINQPad MCP: Discover Installation`.
-3. Confirm `.vscode/mcp.json` exists.
-4. Open VS Code MCP configuration or chat tools and verify `linqpad-mcp` is available.
+3. Open `Chat: Open Customizations` and verify LINQPad appears under MCP Servers, Skills, Instructions, and Agents.
+4. Open VS Code chat tools and verify `linqpad-mcp` is available.
 5. Test `linqpad.discover` first.
 6. Test `linqpad.connections.list` against a non-production connection file.
 
@@ -207,7 +191,7 @@ A clean deployment should produce no matches.
 - Confirm Node.js is installed and available.
 - Confirm `dist/server.js` exists.
 - Rebuild with `npm.cmd run build`.
-- Reopen the VS Code workspace after changing `.vscode/mcp.json`.
+- Reopen the VS Code workspace after changing the LINQPad path setting or reinstalling the extension.
 
 ### Connection metadata is denied
 
@@ -228,5 +212,5 @@ A clean deployment should produce no matches.
 2. Package the VSIX only after tests pass.
 3. Inspect the VSIX for password extraction or credential upload symbols.
 4. Do not add credential-bearing MCP tools without a security review.
-5. Do not commit `.vscode/mcp.json` if it contains organization-specific paths or host names.
+5. Do not place credentials or organization-specific host names in prompt files or shared MCP configuration.
 6. Keep LINQPad execution limited to approved non-production scenarios by default.

@@ -14,6 +14,35 @@ LINQPad MCP 是一个面向 VS Code 的本地 MCP Server 与 VS Code 扩展，�
 
 `linqpad.execute` 使用脚本指定或 LINQPad 当前上下文中的连接执行数据库操作；在执行前，请先确认目标连接已在 LINQPad 中配置，并且不是生产数据库。
 
+### LINQPad 扫描与路径配置
+
+自动扫描顺序：
+
+1. 使用已配置的 LINQPad 路径。
+2. 查询 Windows 注册表中的 LINQPad 安装信息。
+3. 扫描常见目录，包括 `%LOCALAPPDATA%`、`C:\Program Files`、`C:\Program Files (x86)` 和配置中的自定义目录。
+4. 在每个目录中查找 `LPRun*.exe`；发现多个版本时按主版本号降序选择。
+
+Portable 版本通常没有安装注册表项，也可能位于任意移动磁盘或自定义目录，因此可能无法自动扫描到。可通过以下方式显式配置多个路径：
+
+- 在 VS Code 设置中为 `linqpadMcp.linqPadPath` 配置字符串数组，也可以运行 `LINQPad MCP: Configure`，每次选择一个目录后追加到数组。
+- 在 MCP 或终端环境中用分号分隔多个目录，例如：
+
+```powershell
+$env:LINQPAD_MCP_LINQPAD_PATH = "D:\LINQPad9;E:\Tools\LINQPadPortable"
+```
+
+- 调用 `linqpad.discover` 时传入 `configuredPath`，或调用 `linqpad.execute` 时传入 `linqPadPath`；多个目录也可使用分号分隔。
+- 如果扩展启动时仍未发现 LINQPad，会询问用户选择文件夹、手动输入文件夹或 `LPRun*.exe` 路径，或暂时跳过。输入后会验证可执行文件并保存到多路径配置。
+
+```json
+{
+  "linqPadPath": [
+    "D:/LINQPad9",
+    "E:/Tools/LINQPadPortable"
+  ]
+}
+```
 
 ### 初衷
 
@@ -27,7 +56,6 @@ Agent 在测试代码时，经常会尝试创建临时编译项目和临时代�
 - 管理可复用的 `.linq` 脚本。
 - 读取数据库连接元数据，而不读取、解密或返回密码。
 - 为生产环境数据库连接提供启发式拒绝机制。
-- 在 VS Code 中自动生成 `.vscode/mcp.json` 配置。
 
 ### 功能
 
@@ -56,7 +84,7 @@ Agent 在测试代码时，经常会尝试创建临时编译项目和临时代�
 3. 如果发现兼容性问题、过时 API、打包问题或安全风险，先修复，再重新构建、测试并打包。
 4. 检查本机是否已安装 LINQPad。若没有，请下载并安装合适的 LINQPad 版本，推荐 LINQPad 7 或更高版本；若已安装，定位任意受支持的 `LPRun*.exe`。
    同时确认数据库连接已在 LINQPad 客户端中配置并保存。本 MCP 不提供数据库连接配置入口。
-5. 运行构建、测试、VSIX 打包和包内容核验；确认 dist、.vscode/mcp.json 和 VSIX 中只包含预期内容。
+5. 运行构建、测试、VSIX 打包和包内容核验；确认 dist、chatSkills、chatInstructions、chatAgents 和 VSIX 中只包含预期内容。
 6. 部署到当前本机的 VS Code，安装或更新扩展，并通过 LINQPad MCP: Discover Installation 完成配置。
 7. 部署后逐项验证 MCP 工具：linqpad.discover、linqpad.scripts.list、linqpad.connections.list；不要测试生产数据库。
 8. 最后给出审查结论、修改内容、部署结果和仍存在的风险；未完成的步骤不要静默跳过。
@@ -94,6 +122,35 @@ LINQPad MCP is a local MCP server and VS Code extension for discovering, reading
 
 `linqpad.execute` uses the connection selected by the script or by LINQPad's current context. Before database execution, verify that the target connection is already configured in LINQPad and is not a production database.
 
+### LINQPad Discovery and Path Configuration
+
+Discovery follows this order:
+
+1. Use explicitly configured LINQPad paths.
+2. Query the Windows registry for LINQPad installations.
+3. Scan common locations, including `%LOCALAPPDATA%`, `C:\Program Files`, `C:\Program Files (x86)`, and custom directories.
+4. Search each directory for `LPRun*.exe`. When multiple versions are found, select from the highest major version downward.
+
+Portable LINQPad editions usually have no registry installation entry and may live on removable drives or custom folders, so they may not be discovered automatically. Configure multiple paths explicitly:
+
+- Set `linqpadMcp.linqPadPath` as a string array in VS Code settings, or run `LINQPad MCP: Configure` to append one selected directory at a time.
+- For the MCP or terminal environment, separate multiple directories with semicolons:
+
+```powershell
+$env:LINQPAD_MCP_LINQPAD_PATH = "D:\LINQPad9;E:\Tools\LINQPadPortable"
+```
+
+- Pass `configuredPath` to `linqpad.discover`, or pass `linqPadPath` to `linqpad.execute`; semicolon-separated directories are supported.
+- If the extension cannot discover LINQPad during startup, it asks whether to select a folder, enter a folder or `LPRun*.exe` path manually, or skip. The supplied location is validated before it is saved as a configured path.
+
+```json
+{
+  "linqPadPath": [
+    "D:/LINQPad9",
+    "E:/Tools/LINQPadPortable"
+  ]
+}
+```
 
 ### Motivation
 
@@ -107,7 +164,6 @@ The original goals were:
 - Manage reusable `.linq` scripts.
 - Read database connection metadata without reading or decrypting passwords.
 - Apply heuristic protection against production database connections.
-- Generate `.vscode/mcp.json` automatically for VS Code MCP clients.
 
 ### Features
 
@@ -136,7 +192,7 @@ Before deploying this repository, review it step by step and do not skip the sec
 3. Fix any compatibility problem, outdated API, packaging issue, or security risk before rebuilding, testing, and packaging again.
 4. Check whether LINQPad is installed locally. If it is missing, download and install a suitable LINQPad version; LINQPad 7 or newer is recommended. If it is present, locate a supported `LPRun*.exe`.
    Also verify that database connections are configured and saved in the LINQPad client. This MCP does not provide a database connection configuration interface.
-5. Run build, test, VSIX packaging, and package-content verification. Confirm that dist, .vscode/mcp.json, and the VSIX contain only the intended files.
+5. Run build, test, VSIX packaging, and package-content verification. Confirm that dist, chatSkills, chatInstructions, chatAgents, and the VSIX contain only the intended files.
 6. Deploy the extension to the current local VS Code instance, install or update the extension, and configure it with LINQPad MCP: Discover Installation.
 7. Verify the MCP tools after deployment: linqpad.discover, linqpad.scripts.list, and linqpad.connections.list. Do not test a production database.
 8. Finish with a review summary, all changes made, deployment status, and remaining risks. Do not silently skip incomplete steps.

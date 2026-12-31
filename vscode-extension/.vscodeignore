@@ -1,0 +1,4 @@
+node_modules/linqpad-mcp
+**/*.map
+**/*.test.*
+.gitignore

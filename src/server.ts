@@ -14,10 +14,11 @@ const config = loadServerConfig();
 const server = new McpServer({ name: "linqpad-mcp", version: "0.1.0" });
 
 async function getInstallation(configuredPath?: string, targetRuntime?: string, runtimeFallback: "strict" | "compatible" = "compatible") {
-  const installations = await discoverLinqPad(configuredPath ?? config.linqPadPath);
-  if (!installations.length) throw new Error("LINQPad was not found. Set LINQPAD_MCP_LINQPAD_PATH or configure the VS Code setting linqpadMcp.linqPadPath.");
+  const resolvedConfiguredPath = configuredPath ?? config.linqPadPath;
+  const installations = await discoverLinqPad(resolvedConfiguredPath);
+  if (!installations.length) throw new Error("LINQPad was not found. Install LINQPad from https://linqpad.net/, then configure its folder or LPRun*.exe path through LINQPAD_MCP_LINQPAD_PATH or the VS Code setting linqpadMcp.linqPadPath.");
 
-  const selected = selectLinqPadInstallation(installations, targetRuntime, configuredPath);
+  const selected = selectLinqPadInstallation(installations, targetRuntime, resolvedConfiguredPath);
   if (selected) {
     const exactMatch = !targetRuntime || Boolean(selectLinqPadInstallation(installations, targetRuntime));
     return { installation: selected, fallbackUsed: !exactMatch };
@@ -32,8 +33,17 @@ async function getInstallation(configuredPath?: string, targetRuntime?: string, 
 server.registerTool("linqpad.discover", {
   title: "Discover LINQPad installations",
   description: "Scan the Windows registry and common locations for LINQPad installations.",
-  inputSchema: { configuredPath: z.string().optional().describe("Optional explicit LINQPad installation directory") }
-}, async ({ configuredPath }) => ({ content: [{ type: "text", text: JSON.stringify(await discoverLinqPad(configuredPath), null, 2) }] }));
+  inputSchema: { configuredPath: z.string().optional().describe("Optional LINQPad installation directory or semicolon-separated directories") }
+}, async ({ configuredPath }) => {
+  const installations = await discoverLinqPad(configuredPath);
+  const response = installations.length
+    ? installations
+    : {
+        installations: [],
+        guidance: "LINQPad was not found. Install LINQPad from https://linqpad.net/, then configure its folder or LPRun*.exe path through LINQPAD_MCP_LINQPAD_PATH or the VS Code setting linqpadMcp.linqPadPath."
+      };
+  return { content: [{ type: "text", text: JSON.stringify(response, null, 2) }] };
+});
 
 server.registerTool("linqpad.execute", {
   title: "Execute C# with LINQPad",
@@ -51,7 +61,7 @@ server.registerTool("linqpad.execute", {
     namespaces: z.array(z.string()).optional(),
     targetRuntime: z.string().optional().describe("Target runtime such as net8.0, net6.0, or netframework4.8"),
     runtimeFallback: z.enum(["strict", "compatible"]).default("compatible"),
-    linqPadPath: z.string().optional().describe("Optional explicit LINQPad installation directory")
+    linqPadPath: z.string().optional().describe("Optional explicit LINQPad installation directory or semicolon-separated directories")
   }
 }, async (input) => {
   const selection = await getInstallation(input.linqPadPath, input.targetRuntime, input.runtimeFallback);

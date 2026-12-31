@@ -1,35 +1,73 @@
 import * as vscode from "vscode";
 import path from "node:path";
 import fs from "node:fs";
-import { execFile } from "node:child_process";
 
 export function activate(context: vscode.ExtensionContext) {
+  const output = vscode.window.createOutputChannel("LINQPad MCP");
+  output.appendLine("LINQPad MCP provider extension activated");
+  const didChangeEmitter = new vscode.EventEmitter<void>();
+
+  const serverDefinitionProvider: vscode.McpServerDefinitionProvider = {
+    onDidChangeMcpServerDefinitions: didChangeEmitter.event,
+    provideMcpServerDefinitions: () => {
+      const server = createServerDefinition(context);
+      output.appendLine(`Providing MCP server definition: ${server.command} ${server.args.join(" ")}`);
+      return [server];
+    },
+    resolveMcpServerDefinition: async (server) => {
+      const configuredPaths = getConfiguredPaths();
+      if (!configuredPaths.length) {
+        await promptForLinqPadPath(context);
+      }
+      if (server instanceof vscode.McpStdioServerDefinition) {
+        server.env = createServerEnvironment();
+      }
+      return server;
+    }
+  };
+
+  context.subscriptions.push(
+    didChangeEmitter,
+    output,
+    vscode.lm.registerMcpServerDefinitionProvider("linqpadMcpProvider", serverDefinitionProvider),
+    vscode.workspace.onDidChangeConfiguration(event => {
+      if (event.affectsConfiguration("linqpadMcp.linqPadPath") || event.affectsConfiguration("linqpadMcp.productionHosts")) {
+        didChangeEmitter.fire();
+      }
+    })
+  );
+
   const configure = vscode.commands.registerCommand("linqpadMcp.configure", async () => {
     const selected = await vscode.window.showOpenDialog({ canSelectFiles: false, canSelectFolders: true, openLabel: "Select LINQPad Installation" });
     if (selected?.[0]) {
-      await vscode.workspace.getConfiguration("linqpadMcp").update("linqPadPath", selected[0].fsPath, vscode.ConfigurationTarget.Global);
-      await writeMcpConfig(context);
+      const configuration = vscode.workspace.getConfiguration("linqpadMcp");
+      const existing = configuration.get<string[] | string>("linqPadPath") ?? [];
+      const paths = Array.isArray(existing) ? existing : existing ? existing.split(/[;,]/).map(value => value.trim()).filter(Boolean) : [];
+      if (!paths.includes(selected[0].fsPath)) paths.push(selected[0].fsPath);
+      await configuration.update("linqPadPath", paths, vscode.ConfigurationTarget.Global);
+      didChangeEmitter.fire();
       vscode.window.showInformationMessage("LINQPad MCP configuration saved.");
     }
   });
 
   const discover = vscode.commands.registerCommand("linqpadMcp.discover", async () => {
-    await writeMcpConfig(context);
-    vscode.window.showInformationMessage("LINQPad MCP discovered configuration was written to .vscode/mcp.json.");
+    didChangeEmitter.fire();
+    vscode.window.showInformationMessage("LINQPad MCP server definitions were refreshed.");
   });
 
   context.subscriptions.push(configure, discover);
 
   void (async () => {
     const config = vscode.workspace.getConfiguration("linqpadMcp");
-    const configuredPath = String(config.get("linqPadPath") ?? "").trim();
+    const configuredPaths = config.get<string[] | string>("linqPadPath") ?? [];
+    const configuredPath = (Array.isArray(configuredPaths) ? configuredPaths : configuredPaths ? configuredPaths.split(/[;,]/).map(value => value.trim()).filter(Boolean) : []).join(";");
     if (!configuredPath) {
       const detectedPath = await discoverLinqPadInstallation();
       if (detectedPath) {
-        await config.update("linqPadPath", detectedPath, vscode.ConfigurationTarget.Global);
+        await config.update("linqPadPath", [detectedPath], vscode.ConfigurationTarget.Global);
+        didChangeEmitter.fire();
       }
     }
-    await writeMcpConfig(context);
   })();
 }
 
@@ -58,49 +96,92 @@ async function discoverLinqPadInstallation(): Promise<string | undefined> {
       if (runner) return directory;
     }
   }
-
-  const powerShellScript = "$roots=@($env:LINQPAD_MCP_LINQPAD_PATH,$env:LOCALAPPDATA+'\\Programs\\LINQPad',$env:LOCALAPPDATA+'\\LINQPad',$env:PROGRAMFILES,[Environment]::GetFolderPath('ProgramFilesX86'),'D:\\应用软件\\工具软件','C:\\Program Files','C:\\Program Files (x86)') | Where-Object { $_ } | Select-Object -Unique; foreach($root in $roots){ if(Test-Path $root){ $dirs=@($root); $dirs += Get-ChildItem -Path $root -Directory -Filter 'LINQPad*' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName; foreach($dir in $dirs){ $runner=Get-ChildItem -Path $dir -File -Filter 'LPRun*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1; if($runner){ $dir; break } } } }";
-  try {
-    const result = await new Promise<string>((resolve, reject) => {
-      execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", powerShellScript], { windowsHide: true }, (error, stdout) => {
-        if (error) reject(error);
-        else resolve(String(stdout).trim());
-      });
-    });
-    if (result) return result;
-  } catch {
-    // The MCP server can perform its own discovery at startup.
-  }
   return undefined;
 }
 
-async function writeMcpConfig(context: vscode.ExtensionContext): Promise<void> {
-  const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
-  if (!workspaceFolder) return;
+async function promptForLinqPadPath(context: vscode.ExtensionContext): Promise<void> {
+  const choice = await vscode.window.showQuickPick(
+    [
+      { label: "Select folder", description: "Choose the folder containing LPRun*.exe" },
+      { label: "Enter path", description: "Enter a folder or an LPRun*.exe file path" },
+      { label: "Download LINQPad", description: "Open the official LINQPad download page" },
+      { label: "Skip", description: "Continue without configuring LINQPad" }
+    ],
+    { placeHolder: "LINQPad was not found automatically. Configure a portable or custom installation?" }
+  );
+  if (!choice || choice.label === "Skip") return;
+  if (choice.label === "Download LINQPad") {
+    await vscode.env.openExternal(vscode.Uri.parse("https://linqpad.net/"));
+    return;
+  }
 
-  const config = vscode.workspace.getConfiguration("linqpadMcp");
-  const linqPadPath = String(config.get("linqPadPath") ?? "");
-  const productionHosts = config.get<string[]>("productionHosts") ?? [];
-  const serverFile = path.join(context.extensionPath, "dist", "linqpad-mcp", "server.js");
-  const nodeExecutable = process.execPath;
-  const vscodeDir = path.join(workspaceFolder.uri.fsPath, ".vscode");
-  fs.mkdirSync(vscodeDir, { recursive: true });
+  let enteredPath: string | undefined;
+  if (choice.label === "Select folder") {
+    const selected = await vscode.window.showOpenDialog({
+      canSelectFiles: false,
+      canSelectFolders: true,
+      openLabel: "Select LINQPad Folder"
+    });
+    enteredPath = selected?.[0]?.fsPath;
+  } else {
+    enteredPath = await vscode.window.showInputBox({
+      prompt: "Enter the LINQPad installation folder or LPRun*.exe file path",
+      placeHolder: "D:\\Tools\\LINQPadPortable"
+    });
+  }
+  if (!enteredPath?.trim()) return;
 
-  const mcpConfig = {
-    servers: {
-      "linqpad-mcp": {
-        type: "stdio",
-        command: nodeExecutable,
-        args: [serverFile],
-        env: {
-          LINQPAD_MCP_LINQPAD_PATH: linqPadPath,
-          LINQPAD_MCP_PRODUCTION_HOSTS: productionHosts.join(",")
-        }
-      }
-    }
+  const normalized = enteredPath.trim().replace(/^['"]|['"]$/g, "");
+  const resolvedDirectory = await resolveLinqPadDirectory(normalized);
+  if (!resolvedDirectory) {
+    vscode.window.showWarningMessage("No supported LPRun*.exe was found at the supplied location. Check the folder or executable path.");
+    return;
+  }
+
+  const configuration = vscode.workspace.getConfiguration("linqpadMcp");
+  const existing = configuration.get<string[] | string>("linqPadPath") ?? [];
+  const paths = Array.isArray(existing) ? existing : existing ? existing.split(/[;,]/).map(value => value.trim()).filter(Boolean) : [];
+  if (!paths.includes(resolvedDirectory)) paths.push(resolvedDirectory);
+  await configuration.update("linqPadPath", paths, vscode.ConfigurationTarget.Global);
+  vscode.window.showInformationMessage(`LINQPad configuration saved: ${resolvedDirectory}`);
+}
+
+async function resolveLinqPadDirectory(inputPath: string): Promise<string | undefined> {
+  const normalized = path.resolve(inputPath);
+  let directory = normalized;
+  if (fs.existsSync(normalized) && fs.statSync(normalized).isFile()) {
+    if (!/^LPRun.*\.exe$/i.test(path.basename(normalized))) return undefined;
+    directory = path.dirname(normalized);
+  }
+  if (!fs.existsSync(directory) || !fs.statSync(directory).isDirectory()) return undefined;
+  const runner = fs.readdirSync(directory).find(file => /^LPRun.*\.exe$/i.test(file));
+  return runner ? directory : undefined;
+}
+
+function getConfiguredPaths(): string[] {
+  const configured = vscode.workspace.getConfiguration("linqpadMcp").get<string[] | string>("linqPadPath") ?? [];
+  return Array.isArray(configured)
+    ? configured.map(value => value.trim()).filter(Boolean)
+    : configured.split(/[;,]/).map(value => value.trim()).filter(Boolean);
+}
+
+function createServerEnvironment(): Record<string, string | number | null> {
+  const productionHosts = vscode.workspace.getConfiguration("linqpadMcp").get<string[]>("productionHosts") ?? [];
+  return {
+    LINQPAD_MCP_LINQPAD_PATH: getConfiguredPaths().join(";"),
+    LINQPAD_MCP_PRODUCTION_HOSTS: productionHosts.join(",")
   };
+}
 
-  fs.writeFileSync(path.join(vscodeDir, "mcp.json"), JSON.stringify(mcpConfig, null, 2), "utf8");
+function createServerDefinition(context: vscode.ExtensionContext): vscode.McpStdioServerDefinition {
+  const serverFile = path.join(context.extensionPath, "dist", "linqpad-mcp", "server.js");
+  return new vscode.McpStdioServerDefinition(
+    "LINQPad MCP",
+    process.execPath,
+    [serverFile],
+    createServerEnvironment(),
+    "0.1.0"
+  );
 }
 
 export function deactivate() {}

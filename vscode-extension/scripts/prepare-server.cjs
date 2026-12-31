@@ -14,5 +14,7 @@ function copyTree(source, destination) {
   }
 }
 
-fs.rmSync(path.join(extensionRoot, "dist", "linqpad-mcp"), { recursive: true, force: true });
-copyTree(path.join(workspaceRoot, "dist"), path.join(extensionRoot, "dist", "linqpad-mcp"));
+const destination = path.join(extensionRoot, "dist", "linqpad-mcp");
+fs.rmSync(destination, { recursive: true, force: true });
+copyTree(path.join(workspaceRoot, "dist"), destination);
+fs.writeFileSync(path.join(destination, "package.json"), JSON.stringify({ type: "module" }, null, 2), "utf8");

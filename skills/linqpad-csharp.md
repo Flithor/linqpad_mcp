@@ -5,7 +5,7 @@ Use LINQPad MCP for fast C# validation, data transformation, LINQ diagnostics, a
 ## Execution rules
 
 1. Prefer `linqpad.execute` over creating temporary projects for small C# experiments.
-2. Before execution, determine the intended runtime from `*.csproj`, `Directory.Build.props`, `global.json`, the repository's target framework, or the user's explicit request. Use values such as `net8.0`, `net6.0`, or `netframework4.8` in `targetRuntime`.
+2. Before execution, determine the intended runtime from `*.csproj`, `Directory.Build.props`, `global.json`, the repository's target framework, or the user's explicit request. Use values such as `net8.0`, `net6.0`, or `netframework4.8` in `targetRuntime`. If no .NET version is specified by the project or user, omit `targetRuntime`; the server will select the highest-version LINQPad installation and execute against the highest assembly/runtime level supported by that LINQPad.
 3. Use `kind: "Expression"` for bare expressions and `kind: "Statements"` for complete statements that end with semicolons.
 4. Use `compileOnly: true` when compilation is the only required result.
 5. Set a bounded timeout. Prefer 120 seconds or less unless the operation is demonstrably long-running.

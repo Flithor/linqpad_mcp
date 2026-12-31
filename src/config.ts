@@ -10,7 +10,7 @@ export type ServerConfig = {
 
 export function loadServerConfig(env = process.env): ServerConfig {
   return {
-    linqPadPath: env.LINQPAD_MCP_LINQPAD_PATH,
+    linqPadPath: env.LINQPAD_MCP_LINQPAD_PATH?.split(/[;,]/).map(value => value.trim()).filter(Boolean).join(";"),
     connectionsFile: env.LINQPAD_MCP_CONNECTIONS_FILE,
     scriptsDirectory: env.LINQPAD_MCP_SCRIPTS_DIRECTORY,
     unsafeProductionHosts: env.LINQPAD_MCP_PRODUCTION_HOSTS?.split(",").map(v => v.trim()).filter(Boolean)
